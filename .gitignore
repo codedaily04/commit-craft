@@ -1,5 +1,17 @@
 node_modules/
 dist/
+coverage/
+*.tsbuildinfo
+*.log
 .env
+.env.*
 .commit-craft.json
 .DS_Store
+
+# Audit reports
+BENCHMARK_RESULTS.md
+CODE_QUALITY_REPORT.md
+FUNCTIONAL_TEST_REPORT.md
+PERFORMANCE_ANALYSIS.md
+SECURITY_AUDIT.md
+TEST_COVERAGE_REPORT.md

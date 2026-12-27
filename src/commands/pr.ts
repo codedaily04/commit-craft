@@ -27,7 +27,10 @@ export async function prCommand(base: string = 'main') {
   process.stdout.write(' done!\n')
 }
   catch(error){
-    console.error('No commits were found');
+    console.error(
+      'Failed to generate PR description:',
+      error instanceof Error ? error.message : error
+    );
     process.exit(1);
   }
   

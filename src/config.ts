@@ -1,25 +1,59 @@
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
 
-const CONFIG_DIR = path.join(os.homedir(), '.commit-craft')
-const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json')
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
-export function saveConfig(key: string, value: string) {
+const CONFIG_DIR = path.join(os.homedir(), '.commit-craft');
+const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
+
+export function saveConfig(key: string, value: unknown): void {
   if (!fs.existsSync(CONFIG_DIR)) {
-    fs.mkdirSync(CONFIG_DIR, { recursive: true })
+    fs.mkdirSync(CONFIG_DIR, { recursive: true });
   }
 
-  const existing = loadAllConfig()
-  const updated = { ...existing, [key]: value }
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(updated, null, 2))
+  const existing = loadAllConfig();
+
+  const updated = {
+    ...existing,
+    [key]: value,
+  };
+
+  fs.writeFileSync(
+    CONFIG_FILE,
+    JSON.stringify(updated, null, 2),
+    'utf-8'
+  );
 }
 
-export function loadAllConfig(): Record<string, string> {
-  if (!fs.existsSync(CONFIG_FILE)) return {}
-  return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf-8'))
+export function loadAllConfig(): Record<string, unknown> {
+  if (!fs.existsSync(CONFIG_FILE)) {
+    return {};
+  }
+
+  try {
+    const content = fs.readFileSync(CONFIG_FILE, 'utf-8');
+    const parsed: unknown = JSON.parse(content);
+
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      throw new Error('Configuration must be a JSON object.');
+    }
+
+    return parsed as Record<string, unknown>;
+  } catch (error) {
+    throw new Error(
+      `Failed to read global configuration: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
 }
 
 export function getConfig(key: string): string | undefined {
-  return loadAllConfig()[key]
+  const value = loadAllConfig()[key];
+
+  return typeof value === 'string' ? value : undefined;
 }

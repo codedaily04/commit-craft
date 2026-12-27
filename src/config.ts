@@ -57,3 +57,21 @@ export function getConfig(key: string): string | undefined {
 
   return typeof value === 'string' ? value : undefined;
 }
+
+
+export function deleteConfig(key: string): void {
+  const existing = loadAllConfig();
+
+  if (!(key in existing)) {
+    return;
+  }
+
+  delete existing[key];
+
+  fs.writeFileSync(
+    CONFIG_FILE,
+    JSON.stringify(existing, null, 2),
+    'utf-8'
+  );
+}
+

@@ -12,6 +12,7 @@ Stage your changes, run `commit-craft commit`, and get a [Conventional Commits](
 - **Multi-commit splitting** — splits a large staged diff into multiple logical commits automatically
 - **PR description generator** — writes a PR title and description from your branch's commit history
 - **Interactive prompt** — Accept, Edit, Regenerate, or Bail on every suggestion
+- **Configurable preferences** — customize commit scope, language, subject length, and Groq model globally or per project
 
 ---
 
@@ -106,11 +107,47 @@ commit-craft pr --base master
 
 ---
 
-### Update your API key
+### Configuration & Preferences
+
+View your current resolved configuration:
+
+```bash
+commit-craft config
+```
+
+Update your API key (stored securely in `~/.commit-craft/config.json` with `0600` permissions):
 
 ```bash
 commit-craft config --key your_new_api_key
 ```
+
+Set preferences globally (`~/.commit-craft/config.json`) or per project (`<repo-root>/.commit-craft.json`):
+
+```bash
+commit-craft config set scope backend
+commit-craft config set language hindi
+commit-craft config set max-length 60
+commit-craft config set model llama-3.3-70b-versatile
+```
+
+By default, `config set` and `config reset` target the current Git repository (`.commit-craft.json`) when inside a repo, or global config otherwise. You can override this with `--global` or `--local`:
+
+```bash
+commit-craft config set language english --global
+commit-craft config reset --local
+```
+
+**Supported preferences:**
+
+| Key | Description | Default |
+|---|---|---|
+| `scope` | Default Conventional Commit scope (max 50 chars) | `""` |
+| `max-length` | Max subject/title length (`20`–`100`) | `72` |
+| `language` | Output language (max 30 chars) | `"english"` |
+| `model` | Groq model ID (max 100 chars) | `"qwen/qwen3.6-27b"` |
+
+**Precedence:** `Project (.commit-craft.json) > Global (~/.commit-craft/config.json) > Defaults`.  
+`commit-craft config reset` restores defaults without deleting your `GROQ_API_KEY`.
 
 ---
 
@@ -133,7 +170,16 @@ All generated messages follow the [Conventional Commits](https://www.conventiona
 ## Powered by
 
 - [Groq](https://groq.com) — fast, free LLM inference
-- [qwen/qwen3.6-27b](https://groq.com) — the model used for generation
+- [qwen/qwen3.6-27b](https://groq.com) — default model (configurable via `commit-craft config set model <model>`)
+
+---
+
+## Development
+
+```bash
+npm run build
+npx vitest run
+```
 
 ---
 

@@ -8,7 +8,9 @@ const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 
 export function saveConfig(key: string, value: unknown): void {
   if (!fs.existsSync(CONFIG_DIR)) {
-    fs.mkdirSync(CONFIG_DIR, { recursive: true });
+    fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+  } else {
+    fs.chmodSync(CONFIG_DIR, 0o700);
   }
 
   const existing = loadAllConfig();
@@ -21,8 +23,9 @@ export function saveConfig(key: string, value: unknown): void {
   fs.writeFileSync(
     CONFIG_FILE,
     JSON.stringify(updated, null, 2),
-    'utf-8'
+    { encoding: 'utf-8', mode: 0o600 }
   );
+  fs.chmodSync(CONFIG_FILE, 0o600);
 }
 
 export function loadAllConfig(): Record<string, unknown> {
@@ -71,7 +74,8 @@ export function deleteConfig(key: string): void {
   fs.writeFileSync(
     CONFIG_FILE,
     JSON.stringify(existing, null, 2),
-    'utf-8'
+    { encoding: 'utf-8', mode: 0o600 }
   );
+  fs.chmodSync(CONFIG_FILE, 0o600);
 }
 

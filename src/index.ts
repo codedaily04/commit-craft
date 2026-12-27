@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import fs from 'fs';
+import path from 'path';
 import { Command } from 'commander';
 
 import { commitCommand } from './commands/commit';
@@ -22,12 +24,16 @@ import {
 
 import { UserPreferences } from './preferences/types';
 
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf-8')
+) as { version: string };
+
 const program = new Command();
 
 program
   .name('commit-craft')
   .description('AI-powered git commit messages')
-  .version('0.1.0');
+  .version(pkg.version);
 
 // --------------------------------------------------
 // COMMIT COMMAND

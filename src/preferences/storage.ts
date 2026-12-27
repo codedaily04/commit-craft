@@ -1,16 +1,13 @@
 
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 
 import {
   PartialUserPreferences,
-  UserPreferences,
-  DEFAULT_PREFERENCES,
   PREFERENCE_KEYS,
 } from './types';
 
-import { loadAllConfig, saveConfig } from '../config';
+import { deleteConfig, loadAllConfig, saveConfig } from '../config';
 
 const PROJECT_CONFIG_FILE = '.commit-craft.json';
 
@@ -211,8 +208,6 @@ export function saveProjectPreferences(
   );
 }
 
-
-import { deleteConfig } from '../config';
 
 // Reset global preferences without deleting the API key.
 export function resetGlobalPreferences(): void {

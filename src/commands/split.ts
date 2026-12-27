@@ -41,17 +41,48 @@ export async function splitCommand() {
     console.log('AI returned no commits. Try again.')
     process.exit(1)
   }
-//validating the files if it exist in the system or not
+  // Validate the complete AI split plan before modifying the Git index.
   const stagedFiles = await git.diff(['--staged', '--name-only'])
-  const stagedFileList = stagedFiles.trim().split('\n')
+  const stagedFileList = stagedFiles
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+  const stagedFileSet = new Set(stagedFileList)
+  const assignedFiles = new Set<string>()
+  const duplicateFiles = new Set<string>()
 
   for (const commit of commits) {
-    const invalidFiles = commit.files.filter(f => !stagedFileList.includes(f))
+    if (!commit.message || !commit.message.trim() || !Array.isArray(commit.files) || commit.files.length === 0) {
+      console.error('AI returned an invalid commit entry in split plan.')
+      process.exit(1)
+    }
+
+    const invalidFiles = commit.files.filter(f => !stagedFileSet.has(f))
     if (invalidFiles.length > 0) {
       console.error(`AI returned files that are not staged: ${invalidFiles.join(', ')}`)
       console.error('Try running commit-craft split again.')
       process.exit(1)
     }
+
+    for (const file of commit.files) {
+      if (assignedFiles.has(file)) {
+        duplicateFiles.add(file)
+      }
+      assignedFiles.add(file)
+    }
+  }
+
+  if (duplicateFiles.size > 0) {
+    console.error(`AI assigned duplicate files across commits: ${Array.from(duplicateFiles).join(', ')}`)
+    console.error('Try running commit-craft split again.')
+    process.exit(1)
+  }
+
+  const missingFiles = stagedFileList.filter(f => !assignedFiles.has(f))
+  if (missingFiles.length > 0) {
+    console.error(`AI omitted staged files from split plan: ${missingFiles.join(', ')}`)
+    console.error('Try running commit-craft split again.')
+    process.exit(1)
   }
 
 
@@ -75,18 +106,20 @@ export async function splitCommand() {
     return
   }
 
-  // unstage everything first
+  // Snapshot the staged index tree so unstaged working-tree edits are never committed.
+  let savedTree: string
   try {
+    savedTree = (await git.raw(['write-tree'])).trim()
     await git.reset(['HEAD'])
   } catch (err) {
-    console.error(' Failed to unstage changes:', err)
+    console.error(' Failed to prepare staged index for splitting:', err)
     process.exit(1)
   }
 
-  // commit each group
+  // Commit each group using the exact staged blobs from savedTree.
   for (const commit of commits) {
     try {
-      await git.add(commit.files)
+      await git.raw(['reset', savedTree, '--', ...commit.files])
       await git.commit(commit.message)
       console.log(`${commit.message}`)
     } catch (err) {
